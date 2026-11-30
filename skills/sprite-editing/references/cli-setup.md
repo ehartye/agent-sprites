@@ -60,4 +60,4 @@ its `session.db` (`~/.agent-sprites/session.db` by default). Use
 `AGENT_SPRITES_HOME`, if set, must stay consistent between setup and launch; it
 selects both the managed runtime and the session database. Releases 0.106.0 and
 earlier used `~/.claude-sprites/session.db`; a newer server copies it into the
-managed home on first start and leaves the old folder unchanged.
+managed home on first start and leaves the old sessions in place.

@@ -168,8 +168,8 @@ or `$AGENT_SPRITES_HOME/session.db` when that is set. `SPRITE_DB_PATH` overrides
 Releases 0.106.0 and earlier kept them in `~/.claude-sprites/session.db`. The first time
 a newer server starts with the default location and finds no `session.db` in the managed
 home, it copies the old database there through SQLite, so writes still in its `-wal` file
-come too, checks the copy, and leaves a `MOVED.txt` note in the old folder. The old folder
-is never changed or removed, because older releases still use it. Delete
+come too, checks the copy, and leaves a `MOVED.txt` note in the old folder. The old sessions
+are left in place, never emptied or removed, because older releases still use them. Delete
 `~/.claude-sprites` yourself once no release 0.106.0 or earlier runs on the machine.
 After the copy the two databases are separate: sessions saved by an older release later
 do not appear in the new one. If the copy cannot be made or checked (for example, an

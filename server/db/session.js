@@ -27,7 +27,9 @@ function tableCounts(db) {
 /**
  * Copy the legacy session database to `target` once. The copy goes through
  * SQLite (VACUUM INTO), so writes still held in the legacy -wal file come with
- * it. The legacy file is never changed or removed: older releases still use it.
+ * it. The legacy sessions are left in place, never emptied or removed: older
+ * releases still use them. (Closing the source connection may fold its -wal file
+ * into session.db, as any SQLite client does.)
  * Returns { status } where status is 'target-exists', 'no-legacy' or 'migrated'.
  * Throws when the copy cannot be made or verified; `target` is then untouched.
  */
@@ -65,7 +67,7 @@ export function migrateLegacySessionDb({ legacy, target, now = new Date() } = {}
     writeFileSync(join(dirname(legacy), 'MOVED.txt'), [
       'agent-sprites copied the sessions in this folder to',
       `  ${target}`,
-      `on ${now.toISOString()}. The copy is now the one in use; this folder was left unchanged.`,
+      `on ${now.toISOString()}. The copy is now the one in use; the sessions here were left in place.`,
       'Releases 0.106.0 and earlier still read and write this folder. Delete it once no',
       'older agent-sprites release is in use on this machine.',
       '',
@@ -87,7 +89,7 @@ export function resolveSessionDbPath({ env = process.env, home = homedir(), log 
   if (samePath(resolve(target), resolve(legacy))) return target;
   try {
     const result = migrateLegacySessionDb({ legacy, target });
-    if (result.status === 'migrated') log(`Sessions copied from ${legacy} to ${target}. The old folder is unchanged; see MOVED.txt there.`);
+    if (result.status === 'migrated') log(`Sessions copied from ${legacy} to ${target}. The old sessions were left in place; see MOVED.txt there.`);
     return target;
   } catch (error) {
     log(`Could not copy sessions from ${legacy} to ${target} (${error.message}); using ${legacy} for this run.`);
