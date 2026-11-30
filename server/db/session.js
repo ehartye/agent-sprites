@@ -1,15 +1,102 @@
 import { createRequire } from 'module';
-import { mkdirSync } from 'fs';
-import { dirname, join } from 'path';
+import { existsSync, linkSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'fs';
+import { dirname, join, resolve } from 'path';
 import { homedir } from 'os';
 
 const require = createRequire(import.meta.url);
 const Database = require('better-sqlite3');
 
-const DEFAULT_PATH = join(homedir(), '.claude-sprites', 'session.db');
+const TABLES = ['sessions', 'cell_groups', 'shape_groups'];
+const samePath = (a, b) => process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
+
+/** The managed home, resolved exactly as scripts/managed-runtime.js resolves it. */
+export function agentSpritesHome({ env = process.env, home = homedir() } = {}) {
+  return resolve(env.AGENT_SPRITES_HOME || join(home, '.agent-sprites'));
+}
+
+/** Where releases 0.106.0 and earlier kept every session. */
+export function legacySessionDbPath({ home = homedir() } = {}) {
+  return join(home, '.claude-sprites', 'session.db');
+}
+
+function tableCounts(db) {
+  const present = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(row => row.name));
+  return Object.fromEntries(TABLES.filter(name => present.has(name)).map(name => [name, db.prepare(`SELECT COUNT(*) AS n FROM ${name}`).get().n]));
+}
+
+/**
+ * Copy the legacy session database to `target` once. The copy goes through
+ * SQLite (VACUUM INTO), so writes still held in the legacy -wal file come with
+ * it. The legacy file is never changed or removed: older releases still use it.
+ * Returns { status } where status is 'target-exists', 'no-legacy' or 'migrated'.
+ * Throws when the copy cannot be made or verified; `target` is then untouched.
+ */
+export function migrateLegacySessionDb({ legacy, target, now = new Date() } = {}) {
+  if (existsSync(target)) return { status: 'target-exists', target };
+  if (!existsSync(legacy)) return { status: 'no-legacy', target };
+  mkdirSync(dirname(target), { recursive: true });
+  const temp = `${target}.migrating-${process.pid}-${Math.random().toString(36).slice(2)}`;
+  try {
+    const source = new Database(legacy, { fileMustExist: true });
+    let expected;
+    try {
+      source.prepare('VACUUM INTO ?').run(temp);
+      expected = tableCounts(source);
+    } finally { source.close(); }
+    const copy = new Database(temp, { fileMustExist: true });
+    try {
+      const integrity = copy.pragma('integrity_check', { simple: true });
+      if (integrity !== 'ok') throw new Error(`integrity check failed: ${integrity}`);
+      const actual = tableCounts(copy);
+      // Exact counts. A server from an older release writing during the copy
+      // makes them differ; the caller then keeps the legacy file and retries next start.
+      for (const [name, count] of Object.entries(expected)) {
+        if (actual[name] !== count) throw new Error(`table ${name} has ${actual[name]} rows in the copy and ${count} in ${legacy}`);
+      }
+    } finally { copy.close(); }
+    // Claim the target atomically: if another server migrated first, keep its copy.
+    try { linkSync(temp, target); } catch (error) {
+      if (error.code === 'EEXIST') return { status: 'target-exists', target };
+      if (existsSync(target)) return { status: 'target-exists', target };
+      renameSync(temp, target);
+    }
+  } finally { rmSync(temp, { force: true }); }
+  try {
+    writeFileSync(join(dirname(legacy), 'MOVED.txt'), [
+      'agent-sprites copied the sessions in this folder to',
+      `  ${target}`,
+      `on ${now.toISOString()}. The copy is now the one in use; this folder was left unchanged.`,
+      'Releases 0.106.0 and earlier still read and write this folder. Delete it once no',
+      'older agent-sprites release is in use on this machine.',
+      '',
+    ].join('\n'));
+  } catch { /* The note is a courtesy; the migration has already succeeded. */ }
+  return { status: 'migrated', target, legacy };
+}
+
+/**
+ * The session database this server opens. SPRITE_DB_PATH wins unchanged. The
+ * default lives in the managed home; the first default open copies the legacy
+ * ~/.claude-sprites database there. If that copy fails, this run keeps using
+ * the legacy file so no saved session is ever hidden.
+ */
+export function resolveSessionDbPath({ env = process.env, home = homedir(), log = message => console.error(message) } = {}) {
+  if (env.SPRITE_DB_PATH) return env.SPRITE_DB_PATH;
+  const target = join(agentSpritesHome({ env, home }), 'session.db');
+  const legacy = legacySessionDbPath({ home });
+  if (samePath(resolve(target), resolve(legacy))) return target;
+  try {
+    const result = migrateLegacySessionDb({ legacy, target });
+    if (result.status === 'migrated') log(`Sessions copied from ${legacy} to ${target}. The old folder is unchanged; see MOVED.txt there.`);
+    return target;
+  } catch (error) {
+    log(`Could not copy sessions from ${legacy} to ${target} (${error.message}); using ${legacy} for this run.`);
+    return legacy;
+  }
+}
 
 export class SessionDB {
-  constructor(dbPath = process.env.SPRITE_DB_PATH || DEFAULT_PATH) {
+  constructor(dbPath = resolveSessionDbPath()) {
     mkdirSync(dirname(dbPath), { recursive: true });
     this.db = new Database(dbPath);
     // WAL + synchronous=FULL ensures every commit is fsynced — force-kills

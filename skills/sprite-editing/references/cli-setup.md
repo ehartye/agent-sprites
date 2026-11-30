@@ -54,7 +54,10 @@ root as well as the service protocol. Mismatches fail before drawing. Setup repo
 the mismatch and never stops an existing server. Stop a known old server when safe
 and authorized, or choose an unused port; do not shut down an unidentified app.
 
-Ports isolate HTTP endpoints, not storage: sessions still share
-`~/.claude-sprites/session.db`. Use `open --session <name-or-id>` to select the
-intended saved session. `AGENT_SPRITES_HOME`, if set, must stay consistent between
-setup and launch; it affects the managed runtime, not the existing session database.
+Ports isolate HTTP endpoints, not storage: servers with the same managed home share
+its `session.db` (`~/.agent-sprites/session.db` by default). Use
+`open --session <name-or-id>` to select the intended saved session.
+`AGENT_SPRITES_HOME`, if set, must stay consistent between setup and launch; it
+selects both the managed runtime and the session database. Releases 0.106.0 and
+earlier used `~/.claude-sprites/session.db`; a newer server copies it into the
+managed home on first start and leaves the old folder unchanged.
