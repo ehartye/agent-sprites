@@ -184,6 +184,7 @@ function primitive(shape, palette) {
     throw Error('Source z order must be finite');
   delete p.composition;
   delete p.asciiPatch;
+  delete p.outline;
   return {
     name: shape.name,
     type: shape.type,

@@ -29,6 +29,8 @@ export function mapCommandToApi(cmd) {
       return { method: 'POST', path: '/api/cell/compose', body: params };
     case 'compose-plan':
       return { method: 'POST', path: '/api/cell/compose-plan', body: params };
+    case 'outline':
+      return { method: 'POST', path: '/api/cell/outline', body: params };
     case 'ascii': {
       const { sub, ...body } = params;
       if (!['read', 'patch'].includes(sub)) throw new Error('ascii requires read or patch');

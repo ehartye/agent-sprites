@@ -45,7 +45,7 @@ function descriptor(palette, shape, source, sourceZ) {
   if (!fields) throw new Error(`Unsupported composition shape type "${shape.type}"`);
   const params = structuredClone(shape.params);
   // Copies acquire their own ownership; source metadata is never a live link.
-  if (source && params) { delete params.composition; delete params.asciiPatch; }
+  if (source && params) { delete params.composition; delete params.asciiPatch; delete params.outline; }
   object(params, [...fields, 'layers', 'surface', ...(FILLABLE.includes(shape.type) ? ['filled', 'pattern', 'color2'] : []), ...(shape.type === 'fill' ? [] : ['erase'])], 'shape parameter');
   if (Object.hasOwn(params, 'layers')) validateLayers(params.layers);
   if (Object.hasOwn(params, 'surface')) params.surface = validateSurface(params.surface);
