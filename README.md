@@ -85,7 +85,8 @@ active Node ABI.
 Run setup again after a plugin update. Releases are identified by version, content,
 platform and Node ABI; matching installs are reused, and old releases are retained.
 An optional `AGENT_SPRITES_HOME` overrides the managed home and must be consistent
-between setup and use. Existing sessions remain in `~/.claude-sprites/session.db`.
+between setup and use. Saved sessions live in the managed home too, at
+`~/.agent-sprites/session.db` (see [where sessions live](#where-sessions-live)).
 
 **Every sprite skill uses the checked launcher** from its loaded plugin:
 `node "<plugin-root>/scripts/run-managed.js" <command> ...`. It requires the
@@ -112,7 +113,7 @@ the external runtime and performs the version sync check.
 
 ### Upgrading from claude-sprites
 
-The repository and plugin are now named `agent-sprites`. Install the new plugin name above, then disable the old `claude-sprites` plugin to avoid duplicate commands. Existing sessions remain in `~/.claude-sprites/session.db`, and the default project output remains `assets/claude-sprites/<name>/` for compatibility. No data move is required. Existing local checkouts can keep their folder name; update their remote with:
+The repository and plugin are now named `agent-sprites`. Install the new plugin name above, then disable the old `claude-sprites` plugin to avoid duplicate commands. Saved sessions move to the managed home automatically (see [where sessions live](#where-sessions-live)), and the default project output remains `assets/claude-sprites/<name>/` for compatibility. Existing local checkouts can keep their folder name; update their remote with:
 
 ```
 git remote set-url origin https://github.com/ehartye/agent-sprites.git
@@ -156,9 +157,24 @@ A service identity mismatch fails clearly; leave the other application running.
 Different ports do not isolate the shared session database.
 
 For a separate workbench database, set `SPRITE_DB_PATH` to an absolute SQLite
-file path before starting the server. The default remains
-`~/.claude-sprites/session.db`. Tests supply a private temporary database per
+file path before starting the server. Tests supply a private temporary database per
 test file, inherited by CLI-spawned servers, and remove it after shutdown.
+
+### Where sessions live
+
+Saved sessions are kept in `session.db` in the managed home: `~/.agent-sprites/session.db`,
+or `$AGENT_SPRITES_HOME/session.db` when that is set. `SPRITE_DB_PATH` overrides both.
+
+Releases 0.106.0 and earlier kept them in `~/.claude-sprites/session.db`. The first time
+a newer server starts with the default location and finds no `session.db` in the managed
+home, it copies the old database there through SQLite, so writes still in its `-wal` file
+come too, checks the copy, and leaves a `MOVED.txt` note in the old folder. The old sessions
+are left in place, never emptied or removed, because older releases still use them. Delete
+`~/.claude-sprites` yourself once no release 0.106.0 or earlier runs on the machine.
+After the copy the two databases are separate: sessions saved by an older release later
+do not appear in the new one. If the copy cannot be made or checked (for example, an
+older server wrote during it), the server logs why and uses the old database for that
+run, then tries again on its next start.
 
 For POSIX shells, run sequences with `set -e` and call `agent-sprites` directly.
 For host-specific paths and setup, see [CLI setup](skills/sprite-editing/references/cli-setup.md).

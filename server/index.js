@@ -14,7 +14,7 @@ const state = {
   sessionId: null,
   db,
   // PNG view renders (view --png / view --sheet) are written here
-  tmpDir: join(tmpdir(), 'claude-sprites', 'views'),
+  tmpDir: join(tmpdir(), 'agent-sprites', 'views'),
 };
 
 // Restore last session

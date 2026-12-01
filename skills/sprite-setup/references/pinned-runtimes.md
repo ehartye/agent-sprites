@@ -26,7 +26,9 @@ sourceRoot and runtimeRoot. Never substitute PATH or a checkout CLI.
 Use distinct ports for an offline builder and running reviewer. A server from
 another version or managed root fails qualification; setup never stops it. Ports
 do not isolate storage: use separate `SPRITE_DB_PATH` values for independent
-sessions. Build into disposable outputs when qualifying a pin, preserving assets.
+sessions. Pins of 0.106.0 or earlier keep sessions in `~/.claude-sprites/session.db`;
+later releases use `session.db` in their `AGENT_SPRITES_HOME`. Build into disposable
+outputs when qualifying a pin, preserving assets.
 
 The managed identity layout is verified with releases 0.99.0 and 0.101.1; other
 historical layouts are not promised compatible. Pins must include their original
