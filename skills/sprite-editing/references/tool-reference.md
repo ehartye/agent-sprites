@@ -163,6 +163,7 @@ sprite.js resize ball --cell 0,1 --updates '{"rx":4,"ry":5}'   # stretch mid-air
 | `clear` | `--cell` | Remove all shapes from cell |
 | `mirror` | `--cell --axis horizontal\|vertical` | Flip every shape across the cell — the standard way to derive walk-left frames from walk-right |
 | `rotate-cell` | `--cell --deg 90\|180\|270` | Rotate every shape about the cell center (CW, y-down) — e.g. spin frames from one drawn frame |
+| `outline` | `--cell --color <c> [--place outside\|inside] [--matrix circle\|square] [--exclude <colors>] [--include <colors>] [--prefix outline] [--remove true]` | Outline the cell's rendered silhouette with owned named points in one undo entry; see [Outline](#outline) |
 | `name` | `--cell --as <name>` | Give cell a readable name |
 | `ref set <image.png>` | `--cell [--opacity 0.35]` | Attach a tracing reference image: rendered dimmed **under** shapes in `view` output and the web UI editor, scaled to the cell, never included in exports. Use it to copy a pose or style from an existing image |
 | `ref clear` | `--cell` | Remove the reference |
@@ -171,6 +172,37 @@ sprite.js resize ball --cell 0,1 --updates '{"rx":4,"ry":5}'   # stretch mid-air
 | `view --stack` | `<cells> [--scale N] [--out <file.png>]` | Composite cells as layers, first at the bottom (`--stack sky,swirl_0,land`; names or `R,C`); each cell's erase shapes stay within its own layer |
 | `undo` | `--cell` | Undo last operation in cell |
 | `redo` | `--cell` | Redo undone operation in cell |
+
+### Outline
+
+`outline` reads the cell as it renders (erase shapes and paint order included,
+background and tracing reference excluded) and outlines that silhouette.
+
+- `--place outside` (default) paints empty pixels next to the art; `inside`
+  recolors the art's own edge pixels, keeping the sprite's size. The cell border
+  counts as empty.
+- `--matrix circle` (default) uses the 4 side neighbours; `square` adds diagonals
+  for closed corners.
+- `--exclude "#fbf236,#ffffff"` leaves those colors out of the silhouette, so eyes,
+  fangs or sparks are not outlined; `--include` instead names the only colors that
+  count. Both take comma-separated hex values or palette names.
+- Pixels become points named `<prefix>:<x>,<y>`, drawn above everything else.
+  Rerunning the same prefix recomputes from the art without its previous outline,
+  keeps unchanged pixels' shape IDs, removes stale ones and raises it back to the
+  top; an unchanged rerun adds no undo entry. `--remove true` deletes it. A name
+  already used by another shape is rejected before any edit.
+- It works on one cell; outline animation frames by repeating it per cell (a batch
+  `--vars-file` loop does this in one call).
+
+`draw border` differs: it dilates the geometry of named shapes, can paint over
+neighbouring shapes, and emits fresh `<base>_<i>` points each run.
+
+```
+sprite.js outline --cell 0,0 --color "#222034" --exclude "#fbf236,#ffffff"
+sprite.js outline --cell 0,0 --color "#222034" --place inside --prefix rim
+```
+
+Batch: `{"command":"outline","cell":"0,0","color":"#222034","exclude":["#fbf236"]}`.
 
 ## Tween
 
@@ -288,7 +320,7 @@ sprite.js batch ops.json [--vars-file frames.json | --vars k=v,k=v] [--continue-
   `{"command":"draw","type":"rect","cell":"0,0","x":3,"y":3,"w":10,"h":10,"color":"#c2c3c7","name":"body"}`.
   Do not nest parameters under `args`. String values may contain `{{var}}` placeholders.
   Key names: shape edits (`move`, `move-to`, `resize`, `recolor`, `delete`, `flip`, `rotate`, `duplicate`, `tween`) name their target with `"shape"`; `draw` uses `"name"`; the cell `name` command uses `"as"`; `rename` takes `"shape_id"` and `"name"`; `group`, `shape-group` and `ref` need a `"sub"` (`create`, `add`, ...).
-- **A complete asset build fits in one file**: `new` (incl. `"WxH"` size and `dest`), `clear`, all `draw` types, shape edits, `clone-cell`, `copy`, `mirror`/`rotate-cell`/`flip`/`rotate`, `tween` (`to` as `"X,Y"` or `{x,y}`), `group` (incl. `create` with `fps` and the `fps` sub-command), `shape-group` create/add/remove/delete, `move-group`/`recolor-group`, `pivot`, `ref` set/clear, `save`, `export` (with optional `dest`). Not batchable: `view`/`view-anim` (interactive output).
+- **A complete asset build fits in one file**: `new` (incl. `"WxH"` size and `dest`), `clear`, all `draw` types, shape edits, `clone-cell`, `copy`, `mirror`/`rotate-cell`/`flip`/`rotate`, `tween` (`to` as `"X,Y"` or `{x,y}`), `group` (incl. `create` with `fps` and the `fps` sub-command), `shape-group` create/add/remove/delete, `move-group`/`recolor-group`, `outline`, `pivot`, `ref` set/clear, `save`, `export` (with optional `dest`). Not batchable: `view`/`view-anim` (interactive output).
 - **Lead scene builds with `{"command": "clear", "cell": ...}`** — the ops file becomes idempotent: iterate by editing the generator and re-running the same batch.
 - `--vars-file frames.json` — JSON array of per-iteration variable dicts. The whole op list replays once per dict.
 - `--vars k=v,k=v` — single-iteration inline shortcut.

@@ -98,7 +98,7 @@ create taste. The human gate in the casting UI stays the final judge.
 | ------- | ----- |
 | Flat, no volume, pillow shading | [sprite shading](../sprite-shading/SKILL.md) |
 | Muddy or clashing colors, missing ramp steps | [sprite palette](../sprite-palette/SKILL.md) |
-| Outline policy, halo, clip to silhouette | [sprite editing](../sprite-editing/SKILL.md) (`border`, `ring`, `--clip-to`) |
+| Outline policy, halo, clip to silhouette | [sprite editing](../sprite-editing/SKILL.md) (`outline`, `border`, `ring`, `--clip-to`) |
 | Stray pixels, edits within a cell | [sprite composition](../sprite-composition/SKILL.md) |
 | Character construction and silhouette | [sprite character](../sprite-character/SKILL.md) |
 | Timing, key poses, frame consistency | [sprite motion](../sprite-motion/SKILL.md) |

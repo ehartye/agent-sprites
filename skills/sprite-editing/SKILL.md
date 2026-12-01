@@ -176,6 +176,7 @@ sprite.js copy     --from 0,0 --to 0,1         # deep copy all shapes
 sprite.js ref set art.png --cell 0,0            # tracing underlay in view/UI (never exported)
 sprite.js mirror   --cell 0,0 --axis horizontal # flip whole cell (walk-left from walk-right)
 sprite.js rotate-cell --cell 0,0 --deg 90       # rotate whole cell (spin frames from one pose)
+sprite.js outline --cell 0,0 --color "#222034"  # outline the rendered silhouette (rerun to refresh)
 sprite.js clear    --cell 0,0                   # remove all shapes
 sprite.js name     --cell 0,0 --as idle_1       # name a cell
 sprite.js view     --cell 0,0                   # render cell preview
@@ -202,6 +203,11 @@ sprite.js recolor-group face --cell 0,0 --color "#ff0000"         # recolor all 
 
 Hard-won recipes from real builds:
 
+- **Outline a finished figure with `outline`, not per-shape strokes.** It traces the
+  rendered silhouette of the whole cell, so overlapping parts get one outline.
+  `--place inside` recolors the edge instead of growing the sprite; `--exclude`
+  keeps accents such as eyes unoutlined. Rerun the same `--prefix` after edits;
+  `border` remains the halo around chosen shapes. See [outline](references/tool-reference.md#outline).
 - **Outline a filled circle with a same-radius unfilled circle drawn after it**
   — not a bigger backing disc. The renderer trims the 1px N/S/E/W tips of
   filled circles/ellipses; a backing disc one radius larger leaves nub

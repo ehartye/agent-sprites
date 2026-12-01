@@ -248,6 +248,7 @@ function describeBatchCommand(cmd) {
     case 'flip': return `flip ${cmd.shape} ${cmd.axis} (${cmd.cell})`;
     case 'rotate': return `rotate ${cmd.shape} ${cmd.deg}deg (${cmd.cell})`;
     case 'mirror': return `mirror ${cmd.axis} (${cmd.cell})`;
+    case 'outline': return `outline${cmd.remove ? ' remove' : ''} ${cmd.prefix ?? 'outline'} (${cmd.cell})`;
     case 'rotate-cell': return `rotate-cell ${cmd.deg}deg (${cmd.cell})`;
     case 'copy': return `copy ${cmd.from} -> ${cmd.to}`;
     case 'clear': return `clear (${cmd.cell})`;
@@ -372,6 +373,9 @@ CELLS
   copy  --from R,C --to R,C        clear --cell         name --cell --as <name>
   ascii read --cell --x --y --w --h [--colors '{"R":"#ff0000"}']
   ascii patch --cell --file patch.json [--session ID]   (. keep, _ erase; JSON x,y,rows,colors,prefix)
+  outline --cell --color <ink> [--place outside|inside] [--matrix circle|square]
+          [--exclude "#c1,#c2"] [--include "#c1,#c2"] [--prefix outline] [--remove true]
+          rerun the same prefix to recompute after edits; one undo entry
   duration read --cell <ref> [--group <name>] [--session ID]
   surface read|clear --cell <ref> --shape <name> [--session ID]
   surface set --cell <ref> --shape <name> --file surface.json [--session ID]
@@ -988,6 +992,15 @@ async function run() {
       const {mapCommandToApi}=await import('./batch-commands.js');
       const mapped=mapCommandToApi({command:'layer',sub,cell:args.cell,...(sub==='edit'?{id:name,...(args.dx!==undefined?{dx:num(args.dx)}:{}),...(args.dy!==undefined?{dy:num(args.dy)}:{}),...(args.z!==undefined?{z:num(args.z)}:{})}:{})});
       result=await api(mapped.method,mapped.path,mapped.body,{sessionId:args.session});
+      break;
+    }
+    case 'outline': {
+      const { mapCommandToApi } = await import('./batch-commands.js');
+      const params = { cell: args.cell };
+      for (const key of ['color', 'place', 'matrix', 'include', 'exclude', 'prefix']) if (args[key] !== undefined) params[key] = args[key];
+      if (args.remove !== undefined) params.remove = bool(args.remove);
+      const mapped = mapCommandToApi({ command: 'outline', ...params });
+      result = await api(mapped.method, mapped.path, mapped.body, { sessionId: args.session });
       break;
     }
     case 'compose': {

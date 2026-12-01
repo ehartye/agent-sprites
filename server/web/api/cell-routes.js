@@ -8,6 +8,7 @@ import { saveDraft } from '../http.js';
 import { assertOptionalProjectPins } from '../../project-view.js';
 import { handleAsciiRead, handleAsciiPatch } from '../../handlers/ascii.js';
 import { handleComposition, handleCompositionPlan } from '../../handlers/composition.js';
+import { handleOutline } from '../../handlers/outline.js';
 import { handleDuration, handleDurationRead } from '../../handlers/timing.js';
 import { handleLayerList, handleLayerEdit } from '../../handlers/layers.js';
 import { handleSurfaceRead, handleSurfaceWrite, handleLightingRead, handleLightingWrite, handleSurfacePreview } from '../../handlers/surface.js';
@@ -51,6 +52,7 @@ export function cellRoutes(state) {
   });
   r.post('/cell/ascii-patch', wrap(handleAsciiPatch));
   r.post('/cell/compose', wrap(handleComposition));
+  r.post('/cell/outline', wrap(handleOutline));
   r.post('/cell/compose-plan', (req, res) => {
     try { res.json({ ok: true, data: handleCompositionPlan(state, req.body) }); }
     catch (error) { res.json({ ok: false, error: error.message }); }
