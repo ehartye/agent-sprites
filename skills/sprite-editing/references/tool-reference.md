@@ -192,7 +192,8 @@ background and tracing reference excluded) and outlines that silhouette.
   top; an unchanged rerun adds no undo entry. `--remove true` deletes it. A name
   already used by another shape is rejected before any edit.
 - It works on one cell; outline animation frames by repeating it per cell (a batch
-  `--vars-file` loop does this in one call).
+  `--vars-file` loop does this in one call) after the motion is final, since outline
+  points do not follow later moves or tweens.
 
 `draw border` differs: it dilates the geometry of named shapes, can paint over
 neighbouring shapes, and emits fresh `<base>_<i>` points each run.

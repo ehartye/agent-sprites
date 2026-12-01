@@ -62,6 +62,8 @@ sprite.js group create bounce 0,0 0,1 0,2 0,3 0,4 0,5 0,6 0,7
 
 Build **one frame completely** first (composition, lighting, details), then `copy` to the remaining cells and adjust. Adjusting per-frame is cheaper than composing eight times.
 
+Outlines are the exception: run `outline` on every frame after the motion is final, because outline pixels do not follow moved or tweened shapes. See the animation workflow in [sprite editing](../sprite-editing/SKILL.md#animation-workflow).
+
 ## Key Poses, Breakdowns, In-Betweens
 
 A solid cycle has three layers:
@@ -181,6 +183,7 @@ Names survive edits and make `shapes --cell impact` legible later.
 - **Volume-violating squash** — ball grows wider on impact but stays the same height. Reads as inflation, not compression.
 - **Shadow stays the same size** — kills the depth cue; sprite reads as sliding, not bouncing.
 - **Linear timing** — even frame spacing makes motion feel robotic. Plan slow-ins.
+- **Outlining before the motion** — an outline or border copied from the first frame stays put while the body moves. Outline each frame last.
 - **Matching highlight across every frame unchanged** — for a bouncing ball the light direction is constant so this is actually *correct*; but for rotating objects, highlights must orbit. Know which case you're in.
 
 ## Reference
