@@ -141,6 +141,11 @@ The efficient pattern for multi-frame animation:
 2. **Copy to remaining frames** — `sprite.js clone-cell --from 0,0 --to "0,1 0,2 0,3"`
 3. **Group for playback** — `sprite.js group create walk 0,0 0,1 0,2 0,3 --fps 8`
 4. **Tween the motion** — `sprite.js tween ball --group walk --to 12,8 --ease out` interpolates position (and/or params via `--to-updates '{"ry":2}'`) across all frames in one call; fall back to per-frame `move-to` only for non-interpolatable adjustments
+5. **Outline last, per frame** — outline points are a snapshot of each frame's edge and do not follow
+   later moves or tweens. After the final edit, run `outline` on every frame; one batch op with a
+   `--vars-file` list of cells (`{"command":"outline","cell":"{{cell}}","color":"#222034"}`) does it in
+   one call. Copied outlines are recognized, so rerunning replaces them. A `border` cannot be rerun
+   under the same name: on a moving part, add it after the motion, or delete its points and redraw it per frame.
 
 For position-only changes across frames, `sprite.js clone` copies a single shape from one cell to another — useful when only one element moves.
 
