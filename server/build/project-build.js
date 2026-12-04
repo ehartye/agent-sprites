@@ -108,7 +108,7 @@ function assertOwnedOutput(output, configPath) {
 }
 
 /** A build uses a fresh in-memory database and loopback-only temporary API. */
-export async function buildProject(configPath, { signal, onProgress, generatorPolicy } = {}) {
+export async function buildProject(configPath, { signal, onProgress, generatorPolicy, dataOnly } = {}) {
   let stage, server, db, lock, lockPath, agent;
   const result = { ok: false, artifacts: {}, errors: [], warnings: [] };
   const checkCanceled = () => { if (signal?.aborted) throw new Error('Build canceled.'); };
@@ -124,6 +124,9 @@ export async function buildProject(configPath, { signal, onProgress, generatorPo
     const { sourceKind, inline, source } = resolveBuildSource(configPath, config);
     assertTrimOption(config.trim);
     if(config.normal!==undefined&&typeof config.normal!=='boolean')throw new Error('normal must be true or false');
+    if (config.dataOnly !== undefined && typeof config.dataOnly !== 'boolean') throw new Error('dataOnly must be true or false.');
+    if (dataOnly !== undefined && typeof dataOnly !== 'boolean') throw new Error('dataOnly option must be true or false.');
+    const emitDataOnly = dataOnly ?? (config.dataOnly === true);
     if (config.projectFormat !== undefined && !['shared', 'expanded'].includes(config.projectFormat)) throw new Error('projectFormat must be shared or expanded.');
     // Large generated sets can leave out the bulky editable and review artifacts when only the game files are published.
     const OMITTABLE = ['project', 'operations', 'preview', 'contactSheet'];
@@ -245,19 +248,21 @@ export async function buildProject(configPath, { signal, onProgress, generatorPo
       artifacts[reportKey] = reportKey.replace(/Report$/, '-report.json');
       writeFileSync(join(stage, artifacts[reportKey]), json(recipeReport));
     }
-    if (sourceKind === 'character' || sourceKind === 'environment' || sourceKind === 'creature' || recipeReport?.kind === 'character') {
+    if (!emitDataOnly && (sourceKind === 'character' || sourceKind === 'environment' || sourceKind === 'creature' || recipeReport?.kind === 'character')) {
       // Report-driven ground anchoring and walking, so games do not re-derive gait conventions.
       artifacts.playbackRuntime = 'playback-runtime.mjs';
       writeFileSync(join(stage, artifacts.playbackRuntime), readFileSync(new URL('./playback-runtime.mjs', import.meta.url)));
     }
     if (isUiReport(recipeReport)) {
-      const software = publishUiSoftware({output:stage});
-      for (const file of Object.keys(software.artifacts)) {
-        const declaration = file.endsWith('.d.mts');
-        const alias = file.replace(/\.(?:d\.mts|mjs)$/, '').replace(/-([a-z])/g, (_, ch) => ch.toUpperCase()) + (declaration ? 'Types' : '');
-        artifacts[alias] = file;
+      if (!emitDataOnly) {
+        const software = publishUiSoftware({output:stage});
+        for (const file of Object.keys(software.artifacts)) {
+          const declaration = file.endsWith('.d.mts');
+          const alias = file.replace(/\.(?:d\.mts|mjs)$/, '').replace(/-([a-z])/g, (_, ch) => ch.toUpperCase()) + (declaration ? 'Types' : '');
+          artifacts[alias] = file;
+        }
+        artifacts.uiSoftwareManifest = 'ui-software-manifest.json';
       }
-      artifacts.uiSoftwareManifest = 'ui-software-manifest.json';
       artifacts.uiPhaser = 'ui-phaser.json';
       const phaserUi = buildPhaserUi({ report: recipeReport, atlas, name });
       writeFileSync(join(stage, artifacts.uiPhaser), json(phaserUi));
@@ -268,8 +273,10 @@ export async function buildProject(configPath, { signal, onProgress, generatorPo
         artifacts.fontProofReport = 'font-proof.json';
         writeFileSync(join(stage, artifacts.fontProof), proof.png);
         writeFileSync(join(stage, artifacts.fontProofReport), json(proof.report));
-        artifacts.uiBoot = 'ui-boot.mjs';
-        writeFileSync(join(stage, artifacts.uiBoot), `// Generated bitmap bootstrap: no network font or platform text renderer.\nexport const imageDataUrl=${JSON.stringify('data:image/png;base64,' + png.toString('base64'))};\nexport const atlas=${JSON.stringify(atlas)};\nexport const report=${JSON.stringify(recipeReport)};\nexport const phaser=${JSON.stringify(phaserUi)};\n`);
+        if (!emitDataOnly) {
+          artifacts.uiBoot = 'ui-boot.mjs';
+          writeFileSync(join(stage, artifacts.uiBoot), `// Generated bitmap bootstrap: no network font or platform text renderer.\nexport const imageDataUrl=${JSON.stringify('data:image/png;base64,' + png.toString('base64'))};\nexport const atlas=${JSON.stringify(atlas)};\nexport const report=${JSON.stringify(recipeReport)};\nexport const phaser=${JSON.stringify(phaserUi)};\n`);
+        }
       }
     }
     // Consumers read one portable file instead of guessing names per recipe kind.
