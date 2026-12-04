@@ -284,12 +284,14 @@ SESSION
   restart                graceful shutdown + respawn of sprite server
 
 OFFLINE VERIFICATION (does not start or contact a server)
-  build <sprite-project.json> [--check] [--json]
+  build <sprite-project.json> [--check] [--data-only] [--json]
                          --check only parses a tileset's .pxl sources (no output written, exit 1 on any
                          mistyped row, naming file, line and expected width); usable in CI
-  build-set <sprite-projects.json> [--check] [--json]
+                         --data-only skips emitting .mjs/.d.mts runtimes and ui-software-manifest.json
+  build-set <sprite-projects.json> [--check [--content-only]] [--json]
                          rebuild every listed project; --check inspects recorded inputs and published artifact integrity,
                          including generator/ops builds, without running generators or writing outputs
+                         --content-only (with --check) skips tool-version/toolchain drift while keeping input and artifact checks
                          one-project manifest beside its config: {"version":1,"projects":["./sprite-project.json"]}
   tileset-preview <layout.json> --out <directory> [--scale N] [--night] [--json]
                          compose built frames into contact sheets (rooms, fence runs, icon boards) from a JSON layout,
@@ -306,8 +308,9 @@ OFFLINE VERIFICATION (does not start or contact a server)
     Composite exported atlas tracks into verified GIF, PNG frames and a contact sheet.
   ui-runtime-export --out <directory> [--verify] [--json]
     Write the 16 UI runtime files plus ui-software-manifest.json (LF line endings) into an empty directory,
-    refusing any directory that already holds one of them; --verify writes nothing and exits 1 naming each
-    file in the directory that differs from the producer's bytes or is missing. Needs no open project.
+    refusing any directory that already holds one of them; --verify writes nothing, checks all 16 module bytes
+    and manifest integrity (reporting versionDrift without failing on producer.version alone), and exits 1 naming
+    each file in the directory that differs from the producer's bytes or is missing. Needs no open project.
   replay <project.json> --list [--json]
   replay <project.json> --cell R,C --step N --out <new-directory> [--scale N] [--json]
     Inspect recorded construction sources or export a step and its actual pixel contribution.
@@ -548,7 +551,7 @@ async function run() {
     if (bool(args.verify)) {
       const report = verifyUiSoftware({ output: args.out });
       if (bool(args.json)) console.log(JSON.stringify(report));
-      else if (report.ok) console.log(`UI runtime current: ${report.checked} files match the producer.`);
+      else if (report.ok) console.log(`UI runtime current: ${report.checked} files match the producer.${report.versionDrift ? ` (manifest version ${report.versionDrift.manifest}, current ${report.versionDrift.current})` : ''}`);
       else {
         console.log(`UI runtime out of date: ${report.differing.length} differ, ${report.missing.length} missing.`);
         for (const name of report.differing) console.log(`differs: ${name}`);
@@ -566,13 +569,17 @@ async function run() {
     return;
   }
   if (cmd === 'build-set') {
-    if (positional.length !== 1 || Object.keys(args).some(key => !['check', 'json'].includes(key)) || Object.values(args).some(value => ![true, 'true', 'false'].includes(value))) {
-      throw new Error('Usage: agent-sprites build-set <sprite-projects.json> [--check] [--json]');
+    if (positional.length !== 1 || Object.keys(args).some(key => !['check', 'content-only', 'json'].includes(key)) || Object.values(args).some(value => ![true, 'true', 'false'].includes(value))) {
+      throw new Error('Usage: agent-sprites build-set <sprite-projects.json> [--check [--content-only]] [--json]');
+    }
+    const check = bool(args.check), contentOnly = bool(args['content-only']);
+    if (Object.hasOwn(args, 'content-only') && !check) {
+      throw new Error('Usage: --content-only requires --check (agent-sprites build-set <sprite-projects.json> --check --content-only [--json])');
     }
     // Capture startup identity before dynamically loading the producer graph.
     await import('../server/build/producer-identity.js');
     const { buildProjectSet } = await import('../server/build/project-set.js');
-    const report = await buildProjectSet(positional[0], { check: bool(args.check) });
+    const report = await buildProjectSet(positional[0], { check, contentOnly });
     if (bool(args.json)) console.log(JSON.stringify(report));
     else {
       console.log(report.mode === 'check' ? `${report.total - report.stale}/${report.total} projects current; ${report.stale} need attention.` : `${report.succeeded}/${report.total} projects built; ${report.failed} failed.`);
@@ -587,6 +594,7 @@ async function run() {
   }
   if (cmd === 'build' && bool(args.check)) {
     if (!positional[0]) throw new Error('Usage: agent-sprites build <sprite-project.json> --check [--json]');
+    if (Object.hasOwn(args, 'data-only')) throw new Error('Usage: --check and --data-only are mutually exclusive (agent-sprites build <sprite-project.json> --check [--json])');
     const { checkBuildSources } = await import('../server/build/source-check.js');
     const report = checkBuildSources(positional[0]);
     if (bool(args.json)) console.log(JSON.stringify(report));
@@ -598,14 +606,18 @@ async function run() {
     return;
   }
   if (cmd === 'build') {
-    if (!positional[0]) throw new Error('Usage: agent-sprites build <sprite-project.json> [--json]');
+    if (!positional[0]) throw new Error('Usage: agent-sprites build <sprite-project.json> [--data-only] [--json]');
+    if (args['data-only'] !== undefined && ![true, 'true', 'false'].includes(args['data-only'])) {
+      throw new Error('Usage: --data-only must be true or false (agent-sprites build <sprite-project.json> [--data-only] [--json])');
+    }
+    const dataOnly = args['data-only'] === undefined ? undefined : bool(args['data-only']);
     const abort = new AbortController(), interrupted = () => abort.abort();
     process.on('SIGINT', interrupted);
     let report, publicationStarted = false, lastPhase = '', lastProgress = 0;
     try {
       await import('../server/build/producer-identity.js');
       const { buildProject } = await import('../server/build/project-build.js');
-      report = await buildProject(positional[0], { signal: abort.signal, onProgress: progress => {
+      report = await buildProject(positional[0], { ...(dataOnly === undefined ? {} : { dataOnly }), signal: abort.signal, onProgress: progress => {
         if (progress.phase === 'committing' || progress.phase === 'committed') publicationStarted = true;
         const now = Date.now();
         const complete = progress.completed !== undefined && progress.completed === progress.total;

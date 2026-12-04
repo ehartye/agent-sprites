@@ -155,8 +155,11 @@ Full detail is in the [UI README](../../examples/ui/README.md); apply these rule
   ```
 
   Export refuses a directory that already holds any of the 17 names. `--verify` rebuilds in memory, compares the SHA-256 of
-  every file and the manifest, and exits 1 naming each file that differs or is missing. `--json` prints JSON; unknown
-  options are rejected. It needs no open project.
+  every module file and validates `ui-software-manifest.json` integrity against those module digests (reporting informational
+  `versionDrift` instead of failing on `producer.version` alone, so plugin releases that do not change UI module bytes keep
+  pinned directories green; `publishUiSoftware` likewise preserves the on-disk manifest when all 16 module files match), and
+  exits 1 naming each file that differs or is missing. `--json` prints JSON; unknown options are rejected. It needs no open
+  project.
 
 ## Open-ended terrain (wasteland materials and overlays)
 
@@ -238,8 +241,11 @@ opacity in the game) and `agent-sprites tileset-preview <layout.json> --out dir`
 `tileset-report.json`. Wrong-size `.pxl` rows or row counts fail the build with file, line, tile name and expected/actual;
 `agent-sprites build <config> --check` only parses inline tileset sources and exits 1 on errors. It does not check
 generator syntax or published-output freshness. For freshness of generator, ops or tileset builds, use
-`build-set <manifest> --check --json`: it checks recorded inputs and published artifact integrity without executing
-generators or starting a server. Save a new manifest beside its config, such as
+`build-set <manifest> --check --json`: it checks recorded inputs, build tool identity and published artifact integrity without
+executing generators or starting a server. For target CI freshness checks where unrelated plugin semver, Node, OS or native
+dependency updates should not fail builds whose inputs and artifacts are intact, pass `--content-only`
+(`build-set <manifest> --check --content-only --json`): it skips tool-drift failures while keeping input-hash and artifact
+integrity verification active. Save a new manifest beside its config, such as
 `{"version":1,"projects":["./sprite-project.json"]}`; paths resolve relative to the manifest. Neither check turns a failing
 normal build into a success. List the frame names the game requests in `expectedFrames` so a missing one fails the build.
 Masks are clockwise from north (N=1 ... NW=128) with a diagonal kept only when both adjacent
@@ -271,6 +277,15 @@ Omit `save` when no project JSON should enter assets; drafts persist automatical
 
 A larger asset set can contain hundreds of operations across several sheets. Keep one
 build config per sheet and use the managed `sprite.js build <config> --json`.
+
+**Pure data-only handoffs (recommended when the game owns its runtime).** By default, character,
+native, environment, creature and UI builds also emit helper `.mjs`/`.d.mts` modules (`playback-runtime.mjs`,
+`ui-boot.mjs`, and the 17-file UI software closure). When a game consumes only pure data assets, set
+`"dataOnly": true` in `sprite-project.json` (the durable setting, tracked in build inputs), pass
+`--data-only` to `sprite.js build` for a one-off override, or use `sprite.js export` for direct sheet
+and atlas exports. With `"dataOnly": true`, builds emit `<name>.png`, `<name>.atlas.json`,
+`ui-phaser.json`, `*-report.json`, `font-proof.*` and `sprite-manifest.json` with zero `.mjs`/`.d.mts`
+files or `ui-software-manifest.json`.
 
 For human casts start with the inline `native` source (16×32, primary; JSON only, with motif library,
 presets and swing/water/hurt/down poses: see [sprite character](../sprite-character/SKILL.md));

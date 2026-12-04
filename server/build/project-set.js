@@ -42,7 +42,7 @@ function readProjects(listPath) {
   return projects;
 }
 
-function inspectProject({ configPath, config, output, declaredOutput }, tool) {
+function inspectProject({ configPath, config, output, declaredOutput }, tool, { contentOnly = false } = {}) {
   const reasons = [], reason = (code, message, details = {}) => reasons.push({ code, message, ...details });
   const result = { config: configPath, output, status: 'stale', reasons };
   let current;
@@ -75,8 +75,19 @@ function inspectProject({ configPath, config, output, declaredOutput }, tool) {
   }
   const prior = manifest.build;
   if (!prior?.tool || !Array.isArray(prior.inputs)) reason('provenance-missing', 'Legacy output has no build provenance; rebuild to establish freshness.');
-  else {
-    reasons.push(...compareBuildTool(prior.tool, tool));
+  else if (typeof prior.tool !== 'object' || Array.isArray(prior.tool) || prior.tool.name !== tool.name || typeof prior.tool.version !== 'string' || !prior.tool.version.length) {
+    reason('manifest-invalid', 'Malformed build tool provenance; rebuild this project.');
+  } else {
+    const toolReasons = compareBuildTool(prior.tool, tool);
+    if (contentOnly) {
+      const driftCodes = new Set(['tool-version', 'tool-source-changed', 'toolchain-changed', 'tool-identity-missing']);
+      const drift = toolReasons.filter(item => driftCodes.has(item.code));
+      const invalid = toolReasons.filter(item => !driftCodes.has(item.code));
+      if (drift.length) result.toolDrift = drift;
+      reasons.push(...invalid);
+    } else {
+      reasons.push(...toolReasons);
+    }
     for (const input of current.inputs) {
       if (!prior.inputs.some(old => old?.path === input.path && old.sha256 === input.sha256)) reason('input-changed', `Build input changed or was not recorded: ${input.path}`, { input: input.path });
     }
@@ -88,8 +99,12 @@ function inspectProject({ configPath, config, output, declaredOutput }, tool) {
 }
 
 /** Ordered, fail-fast builds; --check is read-only and never runs generators. */
-export async function buildProjectSet(listPath, { check = false } = {}) {
+export async function buildProjectSet(listPath, { check = false, contentOnly = false } = {}) {
   const result = { ok: false, mode: check ? 'check' : 'build', total: 0, attempted: 0, succeeded: 0, failed: 0, stale: 0, projects: [], errors: [] };
+  if (contentOnly && !check) {
+    result.errors.push({ code: 'project-set', message: 'contentOnly is only valid when check is true.' });
+    return result;
+  }
   let projects;
   try { projects = readProjects(listPath); }
   catch (error) { result.errors.push({ code: 'project-set', message: error.message }); return result; }
@@ -98,7 +113,7 @@ export async function buildProjectSet(listPath, { check = false } = {}) {
     let tool;
     try {
       tool = acquireBuildTool();
-      result.projects = projects.map(project => inspectProject(project, tool));
+      result.projects = projects.map(project => inspectProject(project, tool, { contentOnly }));
       assertToolStable(tool, acquireBuildTool(), 'check');
     } catch (error) {
       const reason = { code: tool ? 'tool-changed-during-check' : 'tool-identity-invalid', message: error.message };

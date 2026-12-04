@@ -10,5 +10,5 @@ export function publishUiSoftware(options:{readonly output:string}):{readonly ma
 
 /** Like publishUiSoftware but refuses any directory already holding a name this bundle owns. */
 export function exportUiSoftware(options:{readonly output:string}):{readonly manifest:string;readonly artifacts:Readonly<Record<string,string>>;readonly receipt:SoftwareManifest};
-/** Read-only: compares content digests of the rebuilt bundle (files plus manifest) with a directory. Writes nothing. */
-export function verifyUiSoftware(options:{readonly output:string}):{readonly ok:boolean;readonly checked:number;readonly missing:readonly string[];readonly differing:readonly string[]};
+/** Read-only: verifies all 16 module bytes and ui-software-manifest.json integrity against the producer; reports informational versionDrift when only producer.version differs. Writes nothing. */
+export function verifyUiSoftware(options:{readonly output:string}):{readonly ok:boolean;readonly checked:number;readonly missing:readonly string[];readonly differing:readonly string[];readonly versionDrift?:{readonly manifest:string;readonly current:string}};

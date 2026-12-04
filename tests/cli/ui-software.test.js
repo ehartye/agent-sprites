@@ -87,3 +87,118 @@ test('software sync preserves unrelated historical artwork and rejects unowned n
     expect(existsSync(join(collision,'ui-index.mjs'))).toBe(false);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+test('manifest identity hashes module files only and verifies older producer versions without manifest churn',async()=>{
+  const {publishUiSoftware,verifyUiSoftware}=await api();
+  const packageVersion=JSON.parse(readFileSync(new URL('../../package.json',import.meta.url),'utf8')).version;
+  mkdirSync(tempRoot,{recursive:true});const dir=mkdtempSync(join(tempRoot,'ui-version-decoupled-'));
+  try {
+    const published=publishUiSoftware({output:dir});
+    const manifestPath=published.manifest;
+    const currentManifest=JSON.parse(readFileSync(manifestPath,'utf8'));
+    const contentDigest=hash(JSON.stringify({files:currentManifest.files}));
+    expect(currentManifest.producer.identity.sha256).toBe(contentDigest);
+    expect(verifyUiSoftware({output:dir})).toEqual({ok:true,checked:17,missing:[],differing:[]});
+
+    // Legacy manifest exported under an older plugin version with {version, files} digest.
+    const legacyManifest={
+      ...currentManifest,
+      producer:{
+        name:'agent-sprites',
+        version:'0.100.0',
+        identity:{
+          algorithm:'sha256-ui-software-v1',
+          sha256:hash(JSON.stringify({version:'0.100.0',files:currentManifest.files})),
+        },
+      },
+    };
+    const legacyBytes=Buffer.from(JSON.stringify(legacyManifest,null,2)+'\n');
+    writeFileSync(manifestPath,legacyBytes);
+    expect(verifyUiSoftware({output:dir})).toEqual({
+      ok:true,
+      checked:17,
+      missing:[],
+      differing:[],
+      versionDrift:{manifest:'0.100.0',current:packageVersion},
+    });
+    const legacyRepublished=publishUiSoftware({output:dir});
+    expect(readFileSync(manifestPath).equals(legacyBytes)).toBe(true);
+    expect(legacyRepublished.receipt).toEqual(legacyManifest);
+
+    // New content-only manifest exported under an older plugin version.
+    const newerOldManifest={
+      ...currentManifest,
+      producer:{
+        name:'agent-sprites',
+        version:'0.105.0',
+        identity:{
+          algorithm:'sha256-ui-software-v1',
+          sha256:contentDigest,
+        },
+      },
+    };
+    const newerOldBytes=Buffer.from(JSON.stringify(newerOldManifest,null,2)+'\n');
+    writeFileSync(manifestPath,newerOldBytes);
+    expect(verifyUiSoftware({output:dir})).toEqual({
+      ok:true,
+      checked:17,
+      missing:[],
+      differing:[],
+      versionDrift:{manifest:'0.105.0',current:packageVersion},
+    });
+    const newerRepublished=publishUiSoftware({output:dir});
+    expect(readFileSync(manifestPath).equals(newerOldBytes)).toBe(true);
+    expect(newerRepublished.receipt).toEqual(newerOldManifest);
+
+    // Re-sorted manifest.files keys and {sha256, bytes} entry key order still validate canonically.
+    const reorderedFiles=Object.fromEntries(Object.keys(currentManifest.files).sort().map(name=>[name,{sha256:currentManifest.files[name].sha256,bytes:currentManifest.files[name].bytes}]));
+    const reorderedManifest={...newerOldManifest,files:reorderedFiles};
+    writeFileSync(manifestPath,JSON.stringify(reorderedManifest,null,2)+'\n');
+    expect(verifyUiSoftware({output:dir})).toEqual({
+      ok:true,
+      checked:17,
+      missing:[],
+      differing:[],
+      versionDrift:{manifest:'0.105.0',current:packageVersion},
+    });
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test('verifyUiSoftware and publishUiSoftware still reject tampered manifests and edited module bytes',async()=>{
+  const {publishUiSoftware,verifyUiSoftware}=await api();
+  mkdirSync(tempRoot,{recursive:true});const dir=mkdtempSync(join(tempRoot,'ui-tamper-'));
+  try {
+    const published=publishUiSoftware({output:dir});
+    const manifestPath=published.manifest;
+    const validBytes=readFileSync(manifestPath);
+    const validManifest=JSON.parse(validBytes.toString('utf8'));
+
+    const tamperedManifests=[
+      ['corrupt json',()=>'{not-json'],
+      ['bad digest',()=>{const m=structuredClone(validManifest);m.producer.identity.sha256='0'.repeat(64);return JSON.stringify(m,null,2)+'\n';}],
+      ['wrong format',()=>{const m=structuredClone(validManifest);m.format='other@1';return JSON.stringify(m,null,2)+'\n';}],
+      ['empty producer version',()=>{const m=structuredClone(validManifest);m.producer.version='';return JSON.stringify(m,null,2)+'\n';}],
+      ['wrong file digest',()=>{const m=structuredClone(validManifest);m.files['ui-index.mjs'].sha256='0'.repeat(64);m.producer.identity.sha256=hash(JSON.stringify({files:m.files}));return JSON.stringify(m,null,2)+'\n';}],
+      ['legacy digest with altered version',()=>{const m=structuredClone(validManifest);m.producer.identity.sha256=hash(JSON.stringify({version:'0.99.0',files:m.files}));m.producer.version='0.100.0';return JSON.stringify(m,null,2)+'\n';}],
+    ];
+    for(const [label,make] of tamperedManifests){
+      writeFileSync(manifestPath,make());
+      const checked=verifyUiSoftware({output:dir});
+      expect(checked.ok,label).toBe(false);
+      expect(checked.differing,label).toContain('ui-software-manifest.json');
+      expect(()=>publishUiSoftware({output:dir}),label).toThrow(/manifest|integrity|modified|ownership/i);
+    }
+
+    // Restore valid manifest, then alter one module byte.
+    writeFileSync(manifestPath,validBytes);
+    const modPath=join(dir,'ui-runtime.mjs');
+    const originalMod=readFileSync(modPath);
+    const changedMod=Buffer.from(originalMod);
+    changedMod[0]^=1;
+    writeFileSync(modPath,changedMod);
+    const modCheck=verifyUiSoftware({output:dir});
+    expect(modCheck.ok).toBe(false);
+    expect(modCheck.differing).toContain('ui-runtime.mjs');
+    expect(()=>publishUiSoftware({output:dir})).toThrow(/integrity|modified|ownership/i);
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});

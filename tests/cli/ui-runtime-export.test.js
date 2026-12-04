@@ -4,6 +4,7 @@ import { test, expect, beforeEach, afterEach } from 'vitest';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { mkdtempSync, readFileSync, writeFileSync, readdirSync, rmSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -77,4 +78,72 @@ test('usage errors exit non-zero and help lists the command', async () => {
   expect(missingDir.code).not.toBe(0);
   expect(existsSync(join(dir, 'never')), 'verify never creates the directory').toBe(false);
   expect((await cli('--help')).stdout).toContain('ui-runtime-export');
+});
+
+test('verify passes with informational versionDrift for older legacy and content-only manifests when modules match', async () => {
+  expect((await cli('ui-runtime-export', '--out', out)).code).toBe(0);
+  const manifestPath = join(out, manifest);
+  const current = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const packageVersion = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')).version;
+  const sha = value => createHash('sha256').update(value).digest('hex');
+
+  // Legacy {version, files} digest from an older release.
+  const legacy = {
+    ...current,
+    producer: {
+      name: 'agent-sprites',
+      version: '0.100.0',
+      identity: { algorithm: 'sha256-ui-software-v1', sha256: sha(JSON.stringify({ version: '0.100.0', files: current.files })) },
+    },
+  };
+  const legacyBytes = Buffer.from(JSON.stringify(legacy, null, 2) + '\n');
+  writeFileSync(manifestPath, legacyBytes);
+  const legacyVerified = await cli('ui-runtime-export', '--out', out, '--verify', '--json');
+  expect(legacyVerified.code, legacyVerified.stdout + legacyVerified.stderr).toBe(0);
+  expect(JSON.parse(legacyVerified.stdout)).toEqual({
+    ok: true,
+    checked: 17,
+    missing: [],
+    differing: [],
+    versionDrift: { manifest: '0.100.0', current: packageVersion },
+  });
+  expect(readFileSync(manifestPath).equals(legacyBytes), 'verify rewrote nothing').toBe(true);
+
+  // Content-only {files} digest from an older release.
+  const contentOnly = {
+    ...current,
+    producer: {
+      name: 'agent-sprites',
+      version: '0.105.0',
+      identity: { algorithm: 'sha256-ui-software-v1', sha256: sha(JSON.stringify({ files: current.files })) },
+    },
+  };
+  const contentOnlyBytes = Buffer.from(JSON.stringify(contentOnly, null, 2) + '\n');
+  writeFileSync(manifestPath, contentOnlyBytes);
+  const contentVerified = await cli('ui-runtime-export', '--out', out, '--verify', '--json');
+  expect(contentVerified.code, contentVerified.stdout + contentVerified.stderr).toBe(0);
+  expect(JSON.parse(contentVerified.stdout)).toEqual({
+    ok: true,
+    checked: 17,
+    missing: [],
+    differing: [],
+    versionDrift: { manifest: '0.105.0', current: packageVersion },
+  });
+  expect(readFileSync(manifestPath).equals(contentOnlyBytes), 'verify rewrote nothing').toBe(true);
+});
+
+test('verify fails on a tampered or corrupt manifest', async () => {
+  expect((await cli('ui-runtime-export', '--out', out)).code).toBe(0);
+  const manifestPath = join(out, manifest);
+  const tampered = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  tampered.producer.identity.sha256 = '0'.repeat(64);
+  writeFileSync(manifestPath, JSON.stringify(tampered, null, 2) + '\n');
+  const badDigest = await cli('ui-runtime-export', '--out', out, '--verify', '--json');
+  expect(badDigest.code).not.toBe(0);
+  expect(JSON.parse(badDigest.stdout)).toMatchObject({ ok: false, missing: [], differing: [manifest] });
+
+  writeFileSync(manifestPath, '{corrupt');
+  const corrupt = await cli('ui-runtime-export', '--out', out, '--verify', '--json');
+  expect(corrupt.code).not.toBe(0);
+  expect(JSON.parse(corrupt.stdout)).toMatchObject({ ok: false, missing: [], differing: [manifest] });
 });

@@ -526,3 +526,117 @@ test('check distinguishes missing, malformed, source and bounded toolchain ident
     expect(snapshotTree(join(dir, '..', 'out')), code).toEqual(before);
   }
 }, 30000);
+
+test('build-set --check --content-only ignores tool drift while still failing on input or artifact changes', async () => {
+  writeFileSync(list, JSON.stringify({ version: 1, projects: ['a/sprite-project.json'] }));
+  const built = await buildProject(a);
+  expect(built.ok).toBe(true);
+  const manifestPath = built.artifacts.manifest;
+  const original = JSON.parse(readFileSync(manifestPath, 'utf8'));
+
+  // Simulate an older plugin version, different producer source hash, different Node/platform, and different native dep version.
+  const drifted = structuredClone(original);
+  drifted.build.tool.version = '0.99.0';
+  drifted.build.tool.identity.source.sha256 = '0'.repeat(64);
+  drifted.build.tool.identity.node.version = 'v20.0.0';
+  drifted.build.tool.identity.node.platform = 'other-os';
+  drifted.build.tool.identity.dependencies.sharp = '0.0.0';
+  writeFileSync(manifestPath, JSON.stringify(drifted));
+
+  // Default strict check still rejects tool drift.
+  const strict = await buildSet(list, { check: true });
+  expect(strict.ok).toBe(false);
+  expect(strict.projects[0].reasons.map(r => r.code)).toEqual(expect.arrayContaining(['tool-version', 'tool-source-changed', 'toolchain-changed']));
+
+  // Content-only check passes without touching disk when inputs and artifacts are intact.
+  const before = snapshotTree(join(dir, '..'));
+  const contentOk = await buildSet(list, { check: true, contentOnly: true });
+  expect(contentOk).toMatchObject({ ok: true, mode: 'check', attempted: 0, stale: 0 });
+  expect(contentOk.projects[0].status).toBe('current');
+  expect(contentOk.projects[0].reasons).toEqual([]);
+  expect(contentOk.projects[0].toolDrift.map(r => r.code)).toEqual(expect.arrayContaining(['tool-version', 'tool-source-changed', 'toolchain-changed']));
+  expect(snapshotTree(join(dir, '..'))).toEqual(before);
+
+  // Malformed prior.tool ({}) still fails under contentOnly with manifest-invalid.
+  const emptyTool = structuredClone(original);
+  emptyTool.build.tool = {};
+  writeFileSync(manifestPath, JSON.stringify(emptyTool));
+  const malformedTool = await buildSet(list, { check: true, contentOnly: true });
+  expect(malformedTool.ok).toBe(false);
+  expect(malformedTool.projects[0].reasons.map(r => r.code)).toContain('manifest-invalid');
+
+  // Corrupted prior.tool.identity still fails under contentOnly with tool-identity-invalid.
+  for (const mutate of [m => { m.build.tool.identity = null; }, m => { m.build.tool.identity.source.sha256 = 'A'.repeat(64); }]) {
+    const badId = structuredClone(original);
+    mutate(badId);
+    writeFileSync(manifestPath, JSON.stringify(badId));
+    const checkedBadId = await buildSet(list, { check: true, contentOnly: true });
+    expect(checkedBadId.ok).toBe(false);
+    expect(checkedBadId.projects[0].reasons.map(r => r.code)).toContain('tool-identity-invalid');
+  }
+  writeFileSync(manifestPath, JSON.stringify(drifted));
+
+  // Modified input still fails under contentOnly.
+  const opsPath = join(dir, 'a', 'ops.json');
+  const originalOps = readFileSync(opsPath);
+  writeFileSync(opsPath, '[]');
+  const inputChanged = await buildSet(list, { check: true, contentOnly: true });
+  expect(inputChanged.ok).toBe(false);
+  expect(inputChanged.projects[0].reasons.map(r => r.code)).toContain('input-changed');
+  writeFileSync(opsPath, originalOps);
+
+  // Modified output artifact still fails under contentOnly.
+  const sheetPath = built.artifacts.sheet;
+  const originalSheet = readFileSync(sheetPath);
+  const changedSheet = Buffer.from(originalSheet);
+  changedSheet[changedSheet.length - 1] ^= 1;
+  writeFileSync(sheetPath, changedSheet);
+  const outputChanged = await buildSet(list, { check: true, contentOnly: true });
+  expect(outputChanged.ok).toBe(false);
+  expect(outputChanged.projects[0].reasons.map(r => r.code)).toContain('output-changed');
+  writeFileSync(sheetPath, originalSheet);
+
+  // Missing provenance still fails under contentOnly.
+  const noProv = structuredClone(original);
+  delete noProv.build;
+  writeFileSync(manifestPath, JSON.stringify(noProv));
+  const missingProv = await buildSet(list, { check: true, contentOnly: true });
+  expect(missingProv.ok).toBe(false);
+  expect(missingProv.projects[0].reasons.map(r => r.code)).toContain('provenance-missing');
+});
+
+test('CLI build-set accepts --check --content-only and rejects --content-only when --check is omitted', async () => {
+  const cli = fileURLToPath(new URL('../../scripts/sprite.js', import.meta.url));
+  const invoke = (...args) => exec(process.execPath, [cli, ...args], {
+    cwd: dir, windowsHide: true, env: { ...process.env, SPRITE_PORT: '1' },
+  }).then(r => ({ ...r, code: 0 }), e => e);
+
+  // Reject --content-only without --check before building anything.
+  const rejected = await invoke('build-set', list, '--content-only');
+  expect(rejected.code).not.toBe(0);
+  expect(rejected.stderr).toMatch(/--content-only.*--check|--check/i);
+  expect(existsSync(join(dir, '..', 'out'))).toBe(false);
+
+  // API also rejects contentOnly without check.
+  const apiRejected = await buildSet(list, { check: false, contentOnly: true });
+  expect(apiRejected.ok).toBe(false);
+  expect(apiRejected.errors.length).toBeGreaterThan(0);
+  expect(existsSync(join(dir, '..', 'out'))).toBe(false);
+
+  // Build, introduce tool drift, and verify CLI --check --content-only succeeds.
+  writeFileSync(list, JSON.stringify({ version: 1, projects: ['a/sprite-project.json'] }));
+  const built = await buildProject(a);
+  expect(built.ok).toBe(true);
+  const manifestPath = built.artifacts.manifest;
+  const drifted = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  drifted.build.tool.version = '0.99.0';
+  drifted.build.tool.identity.node.version = 'v20.0.0';
+  writeFileSync(manifestPath, JSON.stringify(drifted));
+
+  const strictCli = await invoke('build-set', list, '--check', '--json');
+  expect(strictCli.code).toBe(1);
+
+  const contentCli = await invoke('build-set', list, '--check', '--content-only', '--json');
+  expect(contentCli.code, contentCli.stdout + contentCli.stderr).toBe(0);
+  expect(JSON.parse(contentCli.stdout)).toMatchObject({ ok: true, mode: 'check', stale: 0 });
+}, 20000);
