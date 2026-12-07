@@ -1062,6 +1062,53 @@ footer > div {
     padding-block: 65px;
   }
 }
+.companions {
+  padding-block: 56px;
+  border-top: 1px solid var(--line);
+}
+.companion-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 28px;
+}
+.companion-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.companion-card h3 {
+  font-family: Pixelify, sans-serif;
+  font-size: 24px;
+  line-height: 1.2;
+  margin: 0;
+}
+.companion-card p:not(.eyebrow) {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.companion-card code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  color: var(--ink);
+}
+.companion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+@media (max-width: 780px) {
+  .companion-grid {
+    grid-template-columns: 1fr;
+  }
+}
 @media (max-width: 520px) {
   .wrap {
     padding-inline: 20px;
@@ -1304,6 +1351,53 @@ footer > div {
   }
   .button.primary:hover {
     transform: none;
+  }
+}
+.companions {
+  padding-block: 56px;
+  border-top: 1px solid var(--line);
+}
+.companion-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 28px;
+}
+.companion-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.companion-card h3 {
+  font-family: Pixelify, sans-serif;
+  font-size: 24px;
+  line-height: 1.2;
+  margin: 0;
+}
+.companion-card p:not(.eyebrow) {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.companion-card code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  color: var(--ink);
+}
+.companion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+@media (max-width: 780px) {
+  .companion-grid {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 520px) {
