@@ -1411,3 +1411,27 @@ footer > div {
     display: block;
   }
 }
+.companion-feature {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: 26px;
+  align-items: center;
+}
+.companion-feature-media video {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #0e0f24;
+  image-rendering: pixelated;
+}
+.companion-feature-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (max-width: 780px) {
+  .companion-feature {
+    grid-template-columns: 1fr;
+  }
+}
