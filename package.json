@@ -1,7 +1,7 @@
 {
   "name": "agent-sprites",
   "version": "0.109.0",
-  "description": "Pixel-art sprite authoring toolset for coding agents and 2D game projects",
+  "description": "Draw and animate editable pixel art with a CLI and live browser workbench. Export PNG sheets, JSON atlases, normal maps and GIF previews.",
   "type": "module",
   "main": "server/index.js",
   "bin": {
@@ -36,5 +36,20 @@
     "playwright": "1.63.0",
     "typescript": "7.0.2",
     "vitest": "^4.1.3"
-  }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ehartye/agent-sprites.git"
+  },
+  "homepage": "https://ehartye.github.io/agent-sprites/",
+  "keywords": [
+    "pixel-art",
+    "sprites",
+    "animation",
+    "aseprite",
+    "texture-atlas"
+  ]
 }

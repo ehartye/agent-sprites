@@ -6,7 +6,7 @@ description: Install, npm-link, update, and check version sync for the agent-spr
 # Agent Sprites Setup
 
 Install the CLI from this plugin's runtime snapshot into `~/.agent-sprites/releases/`,
-then link it with npm. Node.js and npm must already be available. Never install
+then link it with npm. Node.js 24 or newer and npm must already be available. Never install
 dependencies in the plugin cache or link a development checkout for skill use.
 
 ## Setup and version sync

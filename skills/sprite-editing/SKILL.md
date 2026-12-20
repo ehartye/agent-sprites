@@ -64,7 +64,7 @@ replaying a large trace is slower. Preserve the
 source and use a new output directory. Trace preserves supplied resolution and
 background; it does not reconstruct the native grid or identify body parts.
 For a dim non-exporting underlay instead, use `ref set` under Cell Operations.
-See [trace limits and alpha behavior](../../README.md#trace-a-reference-into-editable-shapes).
+See [trace limits and alpha behavior](../../docs/workflows.md#trace-a-reference-into-editable-shapes).
 
 To convert a reference to a native grid first, follow the
 [reference conversion recipe](../../recipes/reference-conversion/README.md). It is a
@@ -81,7 +81,7 @@ never generate build outputs in the plugin cache. The config selects an `ops` fi
 a Node `generator` or an inline `character`, `environment`, `native` (16×32 costumes and action poses), `creature` or `ui` recipe (`creature` builds quadruped, insect, arachnid, bird and blob animals with walk, attack, hurt and down tags; see its [README](../../examples/creature/README.md)), an explicit `output`, and `expectedTags`. Build isolates state
 from live editing, verifies before publishing, and emits PNG, atlas, editable
 project, contact sheet and self-contained preview. Inspect both contact sheet and
-animation before integration. See the [build config](../../README.md#build-a-repeatable-asset-project).
+animation before integration. See the [build config](../../docs/workflows.md#build-a-repeatable-asset-project).
 
 For source-linked construction steps and pixel contributions, enable bounded
 `replay` in the build config, then read [construction replay](references/construction-replay.md).

@@ -158,7 +158,7 @@ export const features = [
     example: "construction-replay/sprite-project.json",
     config: "construction-replay",
     command:
-      "agent-sprites build examples/construction-replay/sprite-project.json --json\nagent-sprites replay examples/construction-replay/dist/face.project.json --list --json\nagent-sprites replay examples/construction-replay/dist/face.project.json --cell 0,0 --step 3 --out replay-review --json\nagent-sprites trace reference.png --out traced-project --json",
+      "agent-sprites build examples/construction-replay/sprite-project.json --json\nagent-sprites replay examples/construction-replay/dist/face.project.json --list --json\nagent-sprites replay examples/construction-replay/dist/face.project.json --cell 0,0 --step 3 --out replay-review --json\nagent-sprites trace examples/atlas-fixtures/blink/blink.png --out traced-project --json",
     docs: "skills/sprite-editing/references/construction-replay.md",
   },
   {

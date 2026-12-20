@@ -21,3 +21,9 @@
 **/dist-*/
 **/*.build-lock
 *.tgz
+
+# Keep design history and test evidence in the repository.
+/docs/archive/
+/docs/plans/
+/docs/superpowers/
+/docs/testing/
