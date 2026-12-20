@@ -1,6 +1,6 @@
 # Marmalade's little morning
 
-![A ginger cat tumbles from its basket and plays with yarn](../../site/assets/cozy-cat/scene.gif)
+![A ginger cat tumbles from its basket and plays with yarn](https://raw.githubusercontent.com/ehartye/agent-sprites/main/site/assets/cozy-cat/scene.gif)
 
 An original ginger tabby wakes in a sage-cushioned basket, rolls onto the rug,
 stretches, taps a blue yarn ball and pounces after it. A playful flop becomes one
