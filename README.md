@@ -13,7 +13,7 @@ Draw a sprite from the terminal, watch it change in a local browser, and export 
 
 ## Install
 
-Use **Node.js 24 or newer** with npm. The CLI works independently of a coding agent. This repository also includes a Claude Code plugin. Other agents can read the [skills](#skills) and run the CLI.
+Use **Node.js 24 or newer** with npm. The CLI works independently of a coding agent. Codex, Gemini CLI, Antigravity and Claude Code share the same [skills](#skills).
 
 ### From a terminal
 
@@ -28,16 +28,23 @@ node scripts/setup.js --check --json
 
 Look for `"ok": true` in the check report. Setup installs native dependencies in `~/.agent-sprites/releases/` and uses `npm link` to make `agent-sprites` available in your shell. [Setup details and troubleshooting](skills/sprite-setup/SKILL.md) cover permissions, native bindings and version mismatches.
 
-### Optional Claude Code plugin
+### Agent plugins
 
-```
-/plugin marketplace add ehartye/agent-sprites
-/plugin install agent-sprites@agent-sprites
-```
+Install with one of the following hosts. Use the full repository for local installs.
+Setup requires the committed `package-lock.json`, which npm omits from its tarballs.
 
-Then invoke `/agent-sprites:sprite-setup`, or run
-`node "<plugin-install-dir>/scripts/setup.js"`. The setup skill installs and links
-the external runtime and performs the version sync check.
+| Host | Install |
+| --- | --- |
+| Codex CLI | Run `codex plugin marketplace add ehartye/agent-sprites`, then `codex plugin add agent-sprites@sprites-local`. |
+| Gemini CLI | Run `gemini extensions install https://github.com/ehartye/agent-sprites`. |
+| Antigravity CLI | Run `agy plugin install https://github.com/ehartye/agent-sprites`. |
+| Claude Code | Run `/plugin marketplace add ehartye/agent-sprites`, then `/plugin install agent-sprites@agent-sprites`. |
+
+Start a fresh session and ask the agent to use **sprite-setup** to install the
+managed CLI and check version sync. In Claude Code, use `/agent-sprites:sprite-setup`.
+To check manually, run `node "<plugin-install-dir>/scripts/setup.js" --check --json`
+from your project. Repeat setup after plugin updates. These commands install
+from the project repository. They do not require a curated store listing.
 
 ## Quickstart
 

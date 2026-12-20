@@ -1,0 +1,40 @@
+{
+  "name": "agent-sprites",
+  "version": "0.109.1",
+  "description": "Draw and animate editable pixel art with a CLI and live browser workbench. Export PNG sheets, JSON atlases, normal maps and GIF previews.",
+  "author": {
+    "name": "ehartye"
+  },
+  "repository": "https://github.com/ehartye/agent-sprites",
+  "license": "MIT",
+  "keywords": [
+    "pixel-art",
+    "sprites",
+    "game-dev",
+    "animation",
+    "phaser",
+    "aseprite"
+  ],
+  "homepage": "https://ehartye.github.io/agent-sprites/",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Agent Sprites",
+    "shortDescription": "Draw, animate and export pixel art",
+    "longDescription": "Build editable sprites one part at a time. Preview animation frames in a browser, compare poses on a contact sheet and export PNG sheets, JSON atlases and GIFs.",
+    "developerName": "Eric Hartye",
+    "category": "Design",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "logo": "./assets/hex.png",
+    "composerIcon": "./assets/hex-composer.png",
+    "brandColor": "#304CE8",
+    "websiteURL": "https://ehartye.github.io/agent-sprites/",
+    "defaultPrompt": [
+      "Draw a 16×16 blue robot with a two-frame blink.",
+      "Show me a contact sheet of the walk cycle.",
+      "Export my sprite sheet and verify the JSON atlas."
+    ]
+  }
+}

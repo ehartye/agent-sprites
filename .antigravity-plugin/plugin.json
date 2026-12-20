@@ -1,0 +1,17 @@
+{
+  "name": "agent-sprites",
+  "version": "0.109.1",
+  "description": "Draw and animate editable pixel art with a CLI and live browser workbench. Export PNG sheets, JSON atlases, normal maps and GIF previews.",
+  "logo": "assets/hex.png",
+  "displayName": "Agent Sprites",
+  "suggestedPrompts": [
+    "Draw a 16×16 blue robot with a two-frame blink.",
+    "Show me a contact sheet of the walk cycle.",
+    "Export my sprite sheet and verify the JSON atlas."
+  ],
+  "author": {
+    "name": "Eric Hartye"
+  },
+  "homepage": "https://ehartye.github.io/agent-sprites/",
+  "repository": "https://github.com/ehartye/agent-sprites"
+}
