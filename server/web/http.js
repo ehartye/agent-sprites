@@ -68,7 +68,7 @@ export async function startWebServer(state, port, options = {}) {
   const frames = frameLimits(options.frames);
   const previews = createPreviewRoutes(state, { frames });
   // Static preview dependencies are public code; every project/data route stays gated.
-  const publicAsset = /^\/(?:css\/(?:styles|shared-preview)\.css|branding\/(?:sprite\.svg|fonts\/(?:DMSans|PixelifySans)\.ttf)|js\/(?:animation|cell-raster|erase-layer|native-frame-raster|native-frame-worker|project-frames|preview-sequences|shared-preview)\.js|js\/shared\/[a-z-]+\.js)$/;
+  const publicAsset = /^\/(?:css\/(?:styles|shared-preview)\.css|branding\/(?:(?:hex|favicon)\.png|fonts\/(?:DMSans|PixelifySans)\.ttf)|js\/(?:animation|cell-raster|erase-layer|native-frame-raster|native-frame-worker|project-frames|preview-sequences|shared-preview)\.js|js\/shared\/[a-z-]+\.js)$/;
   app.use((req, res, next) => {
     res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' });
     if (req.path.startsWith('/preview/') || ((req.method === 'GET' || req.method === 'HEAD') && publicAsset.test(req.path)) || ownerRequestAllowed(req)) return next();

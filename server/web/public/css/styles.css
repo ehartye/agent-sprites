@@ -109,10 +109,13 @@ body {
   flex-shrink: 0;
 }
 
-#top-bar h1 {
+.brand {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+#top-bar h1 {
   flex-shrink: 0;
   font: 400 27px/1 Pixelify, sans-serif;
   color: var(--text-primary);
@@ -120,13 +123,21 @@ body {
 }
 
 .brand-mark {
-  display: grid;
-  place-content: center;
-  width: 34px;
-  height: 34px;
-  background: var(--brand-blue);
-  color: var(--paper);
-  font: 28px/1 Pixelify, sans-serif;
+  flex: none;
+  image-rendering: pixelated;
+}
+
+/* A trail of pixels from the wizard’s wand ends the wordmark. */
+@media (min-width: 851px) {
+  .brand-name::after {
+    content: "";
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    margin: 0 12px 4px 10px;
+    background: var(--accent);
+    box-shadow: 6px -6px var(--brand-blue), 12px -12px #a3b3ff;
+  }
 }
 
 #project-name {

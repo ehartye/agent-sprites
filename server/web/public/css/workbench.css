@@ -119,7 +119,6 @@
   #left-panel section { padding: .6rem .4rem; }
   #top-bar { padding: .5rem; gap: .4rem; flex-wrap: wrap; }
   #top-bar h1 { font-size: 22px; gap: 7px; }
-  .brand-mark { width: 28px; height: 28px; font-size: 25px; }
   #top-bar-right { gap: .3rem; }
   #theme-toggle, .topbar-btn { width: 28px; height: 28px; }
   #connection-status { font-size: 10px; padding: .25rem .4rem; }
@@ -141,8 +140,8 @@
   .timing-cell-details { grid-column: 1 / -1; }
 }
 @media (max-width: 380px) {
+  #top-bar { column-gap: .25rem; padding-inline: .375rem; }
   #top-bar h1 { font-size: 16px; gap: 4px; }
-  .brand-mark { width: 24px; height: 24px; font-size: 23px; }
   #top-bar-right { gap: .25rem; }
   #connection-status { padding-inline: .25rem; }
   .workbench-drawer { top: 150px; }

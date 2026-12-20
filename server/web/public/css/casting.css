@@ -7,6 +7,12 @@
 html, body { height: auto; overflow: auto; }
 body { display: block; }
 
+@media (max-width: 480px) {
+  #top-bar { flex-wrap: wrap; padding: .5rem; gap: .4rem; }
+  #top-bar h1 { font-size: 22px; gap: 7px; }
+  #project-name { order: 3; width: 100%; border: 0; padding: 0; }
+}
+
 #casting-main {
   max-width: 1200px;
   margin: 0 auto;
@@ -48,6 +54,8 @@ body { display: block; }
   align-self: center;
   margin-right: 0.2rem;
 }
+
+#previews, .preview, .preview canvas { max-width: 100%; }
 
 .preview {
   display: flex;
