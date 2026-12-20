@@ -6,7 +6,7 @@
 
 **Architecture:** Additions happen in three layers — the shared `server/handlers/draw.js` gets a compound `sphere-shade` and an `arc` primitive; `server/web/api/` gets a `control/shutdown` route; `scripts/sprite.js` extends `batch` with variable substitution and adds `restart`/`clone-cell` CLI commands. No schema changes. Existing tests in `tests/handlers/` and `tests/cli/` are the template.
 
-**Tech Stack:** Node 20 ESM, vitest for tests, better-sqlite3, Express REST, CLI via raw args.
+**Tech Stack:** Node 24+ ESM, vitest for tests, better-sqlite3, Express REST, CLI via raw args.
 
 **Design reference:** `docs/plans/2026-04-13-sprite-tools-expansion-design.md`
 

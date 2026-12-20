@@ -319,7 +319,7 @@ projects. The custom generator workflow below remains useful for other assets.
    `spriteSourceSize.x/y` offset inside the cell (engines' Aseprite importers and `drawAtGround` do).
 
 Copy `<plugin-root>/examples/blink` into the game source tree for an ops-file
-example. See the [build config and ownership rules](../../README.md#build-a-repeatable-asset-project).
+example. See the [build config and ownership rules](../../docs/workflows.md#build-a-repeatable-asset-project).
 Generator/config files are canonical; manually editing the generated project does
 not update the generator. Save a separate variant if those edits must survive.
 

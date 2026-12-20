@@ -1,6 +1,6 @@
 # Tessel the Foldback
 
-![Tessel's eight authored action tracks](../../site/assets/tessel/montage.gif)
+![Tessel's eight authored action tracks](https://raw.githubusercontent.com/ehartye/agent-sprites/main/site/assets/tessel/montage.gif)
 
 An original 64×64 character made from named, editable polygons. Tessel has a low
 crescent of five folded shell leaves, six soft paddles, a doubled-back ribbon
