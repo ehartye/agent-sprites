@@ -98,6 +98,9 @@ test('native mobile preview renders, plays, reloads and isolates simultaneous li
   await page.route('http://chat.example.test/', route => route.fulfill({contentType:'text/html',body:`<a href="${remoteUrl(first)}">Open preview</a>`}));
   await page.goto('http://chat.example.test/'); await page.getByRole('link',{name:'Open preview'}).click(); await page.waitForSelector('canvas[data-state="ready"]', { timeout: 5000 });
   expect(await page.locator('h1').textContent()).toBe('Shared sprite');
+  expect(await page.locator('.brand-mark').evaluate(async img=>{await img.decode();return img.naturalWidth;})).toBe(128);
+  const icon=await page.locator('link[rel="icon"]').evaluate(link=>link.href);
+  expect((await fetch(icon)).headers.get('content-type')).toBe('image/png');
   expect(page.url()).not.toContain('#');
   expect(requests.join('\n')).not.toContain(secret);
   expect(requests.some(r=>r.includes('/api/'))).toBe(false);

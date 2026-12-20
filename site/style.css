@@ -116,7 +116,8 @@ h3 {
   align-items: center;
   justify-content: space-between;
   min-height: 98px;
-  gap: 24px;
+  gap: 12px 20px;
+  flex-wrap: wrap;
 }
 .brand {
   display: flex;
@@ -129,21 +130,25 @@ h3 {
   white-space: nowrap;
 }
 .brand-mark {
-  display: grid;
-  place-content: center;
-  background: var(--blue);
-  color: var(--paper);
-  width: 34px;
-  height: 34px;
-  font: 28px Pixelify;
+  image-rendering: pixelated;
+  mix-blend-mode: darken;
 }
 .edition {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: 4px;
   font: 9px var(--mono);
   letter-spacing: 0.04em;
-  border-left: 1px solid var(--line);
-  margin-left: 12px;
-  padding-left: 18px;
-  align-self: center;
+}
+/* A five-pixel spark like the one at the tip of Hex's wand. */
+.edition::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background:
+    linear-gradient(var(--blue) 0 0) center / 3px 100% no-repeat,
+    linear-gradient(var(--blue) 0 0) center / 100% 3px no-repeat;
 }
 .masthead nav {
   display: flex;
@@ -1109,24 +1114,26 @@ footer > div {
     grid-template-columns: 1fr;
   }
 }
-@media (max-width: 520px) {
-  .wrap {
-    padding-inline: 20px;
-  }
+@media (max-width: 600px) {
   .masthead {
     min-height: 76px;
+    gap: 12px;
   }
   .masthead .brand {
-    font-size: 23px;
+    font-size: clamp(20px, 6.25vw, 23px);
   }
-  .brand-mark {
-    width: 27px;
-    height: 27px;
-    font-size: 23px;
+  .masthead .brand-mark {
+    width: 32px;
+    height: 32px;
   }
   .masthead nav {
     gap: 18px;
     font-size: 11px;
+  }
+}
+@media (max-width: 520px) {
+  .wrap {
+    padding-inline: 20px;
   }
   .masthead nav a:first-child {
     display: none;
