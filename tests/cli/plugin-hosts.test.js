@@ -19,6 +19,11 @@ test('plugin hosts agree with the managed release and local catalogs', () => {
     name, source: { source: 'local', path: './' },
   });
   expect(codex.skills).toBe('./skills/');
+  expect(antigravity).toMatchObject({
+    displayName: codex.interface.displayName,
+    suggestedPrompts: codex.interface.defaultPrompt,
+    author: { name: codex.interface.developerName },
+  });
   expect(codex.interface.defaultPrompt).toHaveLength(3);
   for (const icon of [codex.interface.logo, codex.interface.composerIcon, antigravity.logo]) {
     expect(readFileSync(icon).toString('ascii', 1, 4)).toBe('PNG');
