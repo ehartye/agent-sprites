@@ -130,7 +130,7 @@ jobs:
           tests/cli/project-import.test.js
           tests/engine/environment-modules.test.js tests/cli/managed-runtime.test.js
           tests/cli/managed-invocation.test.js tests/cli/owned-child-process.test.js
-          tests/cli/owned-cli.test.js
+          tests/cli/owned-cli.test.js tests/cli/plugin-hosts.test.js
           tests/cli/native-compatibility-receipt.test.js
           tests/cli/build-manifest.test.js tests/cli/project-set.test.js
           tests/cli/build-publication.test.js tests/cli/tileset-crop.test.js

@@ -1,6 +1,9 @@
 # Ship these plugin content roots; other root files are development inputs.
 /*
 !/.claude-plugin/
+!/.codex-plugin/
+!/.antigravity-plugin/
+!/gemini-extension.json
 !/scripts/
 !/server/
 !/skills/
